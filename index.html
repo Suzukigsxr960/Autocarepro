@@ -1,0 +1,476 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9152b">
+<title>AutoCarePro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#191a20;border-bottom:3px solid #d71935}
+h1{margin:0;font-size:28px}
+h2{font-size:21px}
+h3{margin:8px 0}
+p{line-height:1.5}
+.red{color:#ff4055}
+.muted{color:#aaa}
+main{max-width:900px;margin:auto;padding:15px 15px 100px}
+.card{background:#202127;padding:18px;border-radius:14px;margin-bottom:15px;border:1px solid #35363d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#202127;padding:16px;border-radius:12px;border:1px solid #35363d}
+.stat strong{display:block;font-size:25px;margin-top:10px}
+input,select,textarea,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;font-size:16px}
+input,select,textarea{background:#303138;color:white;border:1px solid #555}
+button{background:#c9152b;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#383a43}
+button.delete{background:#70202b}
+label{display:block;font-size:13px;color:#bbb;margin-top:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#191a20;display:flex;border-top:1px solid #444;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:transparent;font-size:11px;margin:0;padding:14px 2px;border-radius:0;flex:1;width:0}
+nav button.active{color:#ff4055;background:#292027}
+nav span{display:block;font-size:22px;margin-bottom:5px}
+.page{display:none}
+.page.active{display:block}
+.item{padding:15px;background:#292b32;border-radius:10px;margin-top:10px;overflow-wrap:anywhere}
+.badge{display:inline-block;background:#403039;color:#ffb0bc;padding:6px 10px;border-radius:20px;font-size:12px}
+footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Auto<span class="red">Care</span>Pro</h1>
+<small class="muted">Complete Vehicle Management</small>
+</header>
+
+<main>
+
+<div id="home" class="page active">
+<h2>Dashboard</h2>
+<div class="grid">
+<div class="stat">🚘 Vehicles<strong id="vehicleCount">0</strong></div>
+<div class="stat">🔧 Services<strong id="serviceCount">0</strong></div>
+<div class="stat">💵 Expenses<strong id="expenseTotal">$0</strong></div>
+<div class="stat">🔔 Service Due<strong id="dueCount">0</strong></div>
+</div>
+<br>
+<div class="card">
+<h3>Quick Actions</h3>
+<button onclick="showPage('garage')">+ Add Vehicle</button>
+<button onclick="showPage('maintenance')">+ Log Maintenance</button>
+<button onclick="showPage('fuel')">+ Log Fuel</button>
+<button onclick="showPage('reminders')">+ Set Service Reminder</button>
+</div>
+<div class="card">
+<h3>Upcoming Maintenance</h3>
+<div id="upcoming"></div>
+</div>
+<div class="card">
+<h3>Recent Activity</h3>
+<div id="recent"></div>
+</div>
+</div>
+
+<div id="garage" class="page">
+<h2>My Garage</h2>
+<div class="card">
+<h3>Add a Vehicle</h3>
+<form id="vehicleForm">
+<label>Vehicle Type</label>
+<select name="type">
+<option>Car</option>
+<option>Truck</option>
+<option>SUV</option>
+<option>Van</option>
+<option>Motorcycle</option>
+<option>Scooter</option>
+<option>ATV</option>
+<option>UTV</option>
+<option>RV / Camper</option>
+<option>Commercial Vehicle</option>
+<option>Trailer</option>
+<option>Other</option>
+</select>
+<input name="year" type="number" placeholder="Year" min="1900" max="2100" required>
+<input name="make" placeholder="Make" required>
+<input name="model" placeholder="Model" required>
+<input name="trim" placeholder="Trim Level">
+<input name="engine" placeholder="Engine Size">
+<select name="power">
+<option>Gasoline</option>
+<option>Diesel</option>
+<option>Hybrid</option>
+<option>Electric</option>
+<option>Other</option>
+</select>
+<input name="mileage" type="number" min="0" placeholder="Current Mileage" required>
+<input name="vin" maxlength="17" placeholder="VIN">
+<input name="plate" placeholder="License Plate">
+<input name="color" placeholder="Vehicle Color">
+<button>Add Vehicle</button>
+</form>
+</div>
+<div id="garageList"></div>
+</div>
+
+<div id="maintenance" class="page">
+<h2>Maintenance & Repairs</h2>
+<div class="card">
+<form id="serviceForm">
+<label>Select Vehicle</label>
+<select name="vehicle" class="vehicleSelect" required></select>
+<label>Service Type</label>
+<select name="service">
+<option>Oil & Filter Change</option>
+<option>Tire Rotation</option>
+<option>Tire Replacement</option>
+<option>Brake Pads</option>
+<option>Brake Rotors</option>
+<option>Brake Fluid</option>
+<option>Transmission Service</option>
+<option>Coolant Flush</option>
+<option>Air Filter</option>
+<option>Cabin Filter</option>
+<option>Spark Plugs</option>
+<option>Battery Replacement</option>
+<option>Timing Belt</option>
+<option>Serpentine Belt</option>
+<option>Differential Service</option>
+<option>Transfer Case Service</option>
+<option>Chain Maintenance</option>
+<option>Valve Adjustment</option>
+<option>Suspension Repair</option>
+<option>Wheel Alignment</option>
+<option>Inspection</option>
+<option>Diagnostic Service</option>
+<option>Other Repair</option>
+</select>
+<label>Service Date</label>
+<input name="date" type="date" required>
+<input name="mileage" type="number" min="0" placeholder="Service Mileage">
+<input name="shop" placeholder="Repair Shop / Mechanic">
+<input name="parts" placeholder="Parts Used / Part Numbers">
+<input name="partsCost" type="number" min="0" step="0.01" placeholder="Parts Cost ($)">
+<input name="labor" type="number" min="0" step="0.01" placeholder="Labor Cost ($)">
+<input name="warranty" placeholder="Warranty Information">
+<textarea name="notes" placeholder="Service Notes"></textarea>
+<button>Save Service Record</button>
+</form>
+</div>
+<h3>Service History</h3>
+<div id="serviceList"></div>
+</div>
+
+<div id="fuel" class="page">
+<h2>Fuel & Charging Tracker</h2>
+<div class="card">
+<form id="fuelForm">
+<select name="vehicle" class="vehicleSelect" required></select>
+<label>Date</label>
+<input name="date" type="date" required>
+<input name="mileage" type="number" min="0" placeholder="Odometer Mileage" required>
+<select name="unit">
+<option value="gal">Gallons</option>
+<option value="kWh">Electric Charging (kWh)</option>
+</select>
+<input name="amount" type="number" min="0.001" step="0.001" placeholder="Gallons or kWh" required>
+<input name="cost" type="number" min="0" step="0.01" placeholder="Total Cost ($)" required>
+<label><input name="full" type="checkbox" style="width:auto"> Full tank</label>
+<input name="station" placeholder="Gas Station / Charging Location">
+<button>Save Fuel Record</button>
+</form>
+</div>
+<div class="card">
+<h3>Total Fuel & Charging Costs</h3>
+<h2 id="fuelTotal">$0.00</h2>
+</div>
+<div id="fuelList"></div>
+</div>
+
+<div id="reminders" class="page">
+<h2>Service Reminders</h2>
+<div class="card">
+<p class="muted">Set service reminders by date, mileage, or both.</p>
+<form id="reminderForm">
+<select name="vehicle" class="vehicleSelect" required></select>
+<input name="service" placeholder="Service Needed" required>
+<label>Due Date</label>
+<input name="date" type="date">
+<label>Due Mileage</label>
+<input name="mileage" type="number" min="0" placeholder="Next Service Mileage">
+<textarea name="notes" placeholder="Reminder Notes"></textarea>
+<button>Save Reminder</button>
+</form>
+</div>
+<div id="reminderList"></div>
+</div>
+
+<div id="reports" class="page">
+<h2>Expense Reports</h2>
+<div class="card">
+<p>Maintenance & Repairs</p>
+<h2 id="repairReport">$0.00</h2>
+<p>Fuel & Charging</p>
+<h2 id="fuelReport">$0.00</h2>
+<p>Total Operating Expenses</p>
+<h2 class="red" id="totalReport">$0.00</h2>
+</div>
+<h3>Expenses by Vehicle</h3>
+<div id="vehicleReport"></div>
+<div class="card">
+<h3>Data Backup</h3>
+<button onclick="exportData()">Download Backup</button>
+<label>Restore Backup (replaces current data)</label>
+<input type="file" accept=".json" id="importFile">
+<button class="secondary" onclick="importData()">Restore Backup</button>
+</div>
+</div>
+
+<footer>AutoCarePro v1.0 • Local device storage</footer>
+</main>
+
+<nav>
+<button class="active" data-page="home" onclick="showPage('home')"><span>🏠</span>Home</button>
+<button data-page="garage" onclick="showPage('garage')"><span>🚘</span>Garage</button>
+<button data-page="maintenance" onclick="showPage('maintenance')"><span>🔧</span>Service</button>
+<button data-page="fuel" onclick="showPage('fuel')"><span>⛽</span>Fuel</button>
+<button data-page="reminders" onclick="showPage('reminders')"><span>🔔</span>Alerts</button>
+<button data-page="reports" onclick="showPage('reports')"><span>📊</span>Reports</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = n => '$' + Number(n || 0).toFixed(2);
+const num = n => Number(n || 0);
+const today = () => new Date().toLocaleDateString('en-CA');
+const empty = () => ({vehicles:[],services:[],fuel:[],reminders:[]});
+let data;
+try {
+ data = JSON.parse(localStorage.getItem('autocarepro_v1')) || empty();
+} catch(e) { data = empty(); }
+
+function save(){
+ try {
+  localStorage.setItem('autocarepro_v1',JSON.stringify(data));
+ } catch(e) {
+  alert('Unable to save. Download a backup before closing.');
+ }
+ render();
+}
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+ window.scrollTo(0,0);
+ render();
+}
+
+function name(id){
+ let v=data.vehicles.find(v=>v.id===id);
+ return v ? [v.year,v.make,v.model].join(' ') : 'Unknown Vehicle';
+}
+
+function uid(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+
+function bindForm(id,key,check){
+ $(id).onsubmit=e=>{
+  e.preventDefault();
+  let item=Object.fromEntries(new FormData(e.target));
+  if(item.vehicle!==undefined&&!item.vehicle){
+   alert('Add a vehicle first.');
+   return;
+  }
+  if(check&&!check(item))return;
+  item.id=uid();
+  data[key].push(item);
+  if(key==='services'||key==='fuel'){
+   let v=data.vehicles.find(v=>v.id===item.vehicle);
+   if(v&&num(item.mileage)>num(v.mileage))v.mileage=item.mileage;
+  }
+  e.target.reset();
+  save();
+  alert('Saved successfully!');
+ };
+}
+
+bindForm('vehicleForm','vehicles');
+bindForm('serviceForm','services');
+bindForm('fuelForm','fuel');
+bindForm('reminderForm','reminders',r=>{
+ if(!r.date&&!r.mileage){
+  alert('Enter a due date or mileage.');
+  return false;
+ }
+ return true;
+});
+
+function item(parent,title,lines,actions=[]){
+ let box=document.createElement('div');
+ box.className='item';
+ let h=document.createElement('h3');
+ h.textContent=title;
+ box.appendChild(h);
+ lines.filter(Boolean).forEach(line=>{
+  let p=document.createElement('p');
+  p.textContent=line;
+  box.appendChild(p);
+ });
+ actions.forEach(a=>{
+  let b=document.createElement('button');
+  b.textContent=a.label;
+  b.className=a.style||'secondary';
+  b.onclick=a.run;
+  box.appendChild(b);
+ });
+ parent.appendChild(box);
+}
+
+function remove(key,id){
+ if(!confirm('Delete this record?'))return;
+ data[key]=data[key].filter(r=>r.id!==id);
+ save();
+}
+
+function del(key,id){
+ return {label:'Delete',style:'delete',run:()=>remove(key,id)};
+}
+
+function due(r){
+ let v=data.vehicles.find(v=>v.id===r.vehicle);
+ let now=new Date();
+ now.setHours(0,0,0,0);
+ return Boolean(
+ (r.date&&new Date(r.date+'T00:00:00')<=now)||
+ (r.mileage&&v&&num(v.mileage)>=num(r.mileage))
+ );
+}
+
+function render(){
+ document.querySelectorAll('.vehicleSelect').forEach(s=>{
+  let previous=s.value;
+  s.replaceChildren(new Option('Choose Vehicle',''));
+  data.vehicles.forEach(v=>s.add(new Option(name(v.id),v.id)));
+  s.value=previous;
+ });
+
+ let repairs=data.services.reduce((s,r)=>s+num(r.partsCost)+num(r.labor),0);
+ let fuel=data.fuel.reduce((s,r)=>s+num(r.cost),0);
+
+ $('vehicleCount').textContent=data.vehicles.length;
+ $('serviceCount').textContent=data.services.length;
+ $('expenseTotal').textContent=money(repairs+fuel);
+ $('dueCount').textContent=data.reminders.filter(due).length;
+ $('fuelTotal').textContent=money(fuel);
+ $('repairReport').textContent=money(repairs);
+ $('fuelReport').textContent=money(fuel);
+ $('totalReport').textContent=money(repairs+fuel);
+
+ ['garageList','serviceList','fuelList','reminderList','vehicleReport','upcoming','recent'].forEach(id=>$(id).replaceChildren());
+
+ data.vehicles.forEach(v=>{
+  item($('garageList'),name(v.id),[
+   v.type+' • '+v.power,
+   v.trim?'Trim: '+v.trim:'',
+   v.engine?'Engine: '+v.engine:'',
+   'Mileage: '+num(v.mileage).toLocaleString(),
+   v.vin?'VIN: '+v.vin:'',
+   v.plate?'Plate: '+v.plate:'',
+   v.color?'Color: '+v.color:''
+  ],[
+   {label:'Update Mileage',run:()=>{
+    let m=prompt('Enter current mileage',v.mileage);
+    if(m!==null&&m.trim()!==''&&Number.isFinite(Number(m))&&Number(m)>=0){
+     v.mileage=Number(m);
+     save();
+    }
+   }},
+   {label:'Delete Vehicle',style:'delete',run:()=>{
+    if(confirm('Delete vehicle and all associated records?')){
+     data.vehicles=data.vehicles.filter(x=>x.id!==v.id);
+     ['services','fuel','reminders'].forEach(k=>data[k]=data[k].filter(x=>x.vehicle!==v.id));
+     save();
+    }
+   }}
+  ]);
+  let a=data.services.filter(r=>r.vehicle===v.id).reduce((s,r)=>s+num(r.partsCost)+num(r.labor),0);
+  let b=data.fuel.filter(r=>r.vehicle===v.id).reduce((s,r)=>s+num(r.cost),0);
+  item($('vehicleReport'),name(v.id),['Repairs: '+money(a),'Fuel: '+money(b),'Total: '+money(a+b)]);
+ });
+
+ data.services.slice().reverse().forEach(r=>{
+  item($('serviceList'),r.service,[
+   name(r.vehicle),r.date,
+   'Mileage: '+(r.mileage||'Not entered'),
+   'Total: '+money(num(r.partsCost)+num(r.labor)),
+   r.shop?'Shop: '+r.shop:'',
+   r.parts?'Parts: '+r.parts:'',
+   r.warranty?'Warranty: '+r.warranty:'',
+   r.notes
+  ],[del('services',r.id)]);
+ });
+
+ data.fuel.slice().reverse().forEach(r=>{
+  item($('fuelList'),name(r.vehicle),[
+   r.date,
+   r.amount+' '+r.unit,
+   'Cost: '+money(r.cost),
+   'Mileage: '+r.mileage,
+   r.station
+  ],[del('fuel',r.id)]);
+ });
+
+ data.reminders.forEach(r=>{
+  let lines=[
+   name(r.vehicle),
+   due(r)?'⚠️ SERVICE DUE':'Scheduled',
+   r.date?'Due Date: '+r.date:'',
+   r.mileage?'Due Mileage: '+r.mileage:'',
+   r.notes
+  ];
+  item($('reminderList'),r.service,lines,[
+   {label:'Mark Complete',run:()=>remove('reminders',r.id)},
+   del('reminders',r.id)
+  ]);
+  item($('upcoming'),r.service,lines);
+ });
+
+ data.services.slice().reverse().slice(0,3).forEach(r=>{
+  item($('recent'),r.service,[name(r.vehicle),r.date]);
+ });
+
+ ['garageList','serviceList','fuelList','reminderList','vehicleReport','upcoming','recent'].forEach(id=>{
+  if(!$(id).children.length)$(id).textContent='No records yet.';
+ });
+}
+
+function exportData(){
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement('a');
+ a.href=url;
+ a.download='AutoCarePro-backup.json';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function importData(){
+ let f=$('importFile').files[0];
+ if(!f){alert('Choose a backup file first.');return;}
+ try{
+  let d=JSON.parse(await f.text());
+  if(!['vehicles','services','fuel','reminders'].every(k=>Array.isArray(d[k])))throw Error();
+  if(confirm('Replace all current records with this backup?')){
+   data=d;
+   save();
+  }
+ }catch(e){alert('Invalid backup file.');}
+}
+
+render();
+</script>
+</body>
+</html>

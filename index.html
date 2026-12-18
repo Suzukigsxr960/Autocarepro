@@ -472,5 +472,205 @@ async function importData(){
 
 render();
 </script>
+ 
+<style>
+header {
+ background:linear-gradient(135deg,#25262c,#101114);
+ padding:25px;
+}
+.card,.stat {
+ border:1px solid #393b44;
+ border-radius:16px;
+}
+.stat strong {
+ color:#ff4055;
+ font-size:30px;
+}
+nav button.active {
+ border-top:3px solid #ff4055;
+}
+button {
+ border-radius:12px;
+}
+.vehicle-photo {
+ width:100%;
+ max-height:240px;
+ object-fit:cover;
+ border-radius:12px;
+ margin-bottom:12px;
+}
+</style>
+
+<script>
+const upgradeRender = render;
+
+render = function(){
+ upgradeRender();
+
+ const cards = $('garageList').children;
+
+ data.vehicles.forEach((v,i)=>{
+  const card=cards[i];
+  if(!card)return;
+
+  if(v.photo){
+   const img=document.createElement('img');
+   img.src=v.photo;
+   img.className='vehicle-photo';
+   img.alt=name(v.id);
+   card.prepend(img);
+  }
+
+  const edit=document.createElement('button');
+  edit.textContent='Edit Vehicle';
+  edit.className='secondary';
+  edit.onclick=()=>{
+   const fields=[
+    ['year','Year'],
+    ['make','Make'],
+    ['model','Model'],
+    ['trim','Trim'],
+    ['engine','Engine'],
+    ['vin','VIN'],
+    ['plate','License Plate'],
+    ['color','Color']
+   ];
+   const changes={};
+   for(const [key,label] of fields){
+    const value=prompt(label,v[key]||'');
+    if(value===null)return;
+    changes[key]=value.trim();
+   }
+   if(!changes.year||!changes.make||!changes.model){
+    alert('Year, make and model are required.');
+    return;
+   }
+   Object.assign(v,changes);
+   save();
+  };
+  card.appendChild(edit);
+
+  const photo=document.createElement('button');
+  photo.textContent='Add Vehicle Photo';
+  photo.className='secondary';
+  photo.onclick=()=>{
+   const input=document.createElement('input');
+   input.type='file';
+   input.accept='image/*';
+   input.onchange=()=>{
+    const file=input.files[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+     const img=new Image();
+     img.onload=()=>{
+      const canvas=document.createElement('canvas');
+      const scale=Math.min(1,800/img.width,800/img.height);
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      v.photo=canvas.toDataURL('image/jpeg',0.65);
+      save();
+     };
+     img.onerror=()=>alert('Unable to open this image.');
+     img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+   };
+   input.click();
+  };
+  card.appendChild(photo);
+
+  const decode=document.createElement('button');
+  decode.textContent='Decode VIN';
+  decode.onclick=async()=>{
+   const vin=(v.vin||'').trim().toUpperCase();
+   if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)){
+    alert('Enter a valid 17-character VIN using Edit Vehicle.');
+    return;
+   }
+   decode.disabled=true;
+   decode.textContent='Looking up VIN...';
+   try{
+    const response=await fetch(
+     'https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/'+
+     encodeURIComponent(vin)+'?format=json'
+    );
+    if(!response.ok)throw Error();
+    const result=await response.json();
+    const r=result.Results[0];
+    if(!r||!r.Make||!r.Model){
+     alert('Vehicle could not be identified.');
+     return;
+    }
+    if(confirm(
+     'Vehicle found:\n'+r.ModelYear+' '+r.Make+' '+r.Model+
+     '\n\nUpdate vehicle information?'
+    )){
+     v.year=r.ModelYear||v.year;
+     v.make=r.Make||v.make;
+     v.model=r.Model||v.model;
+     v.trim=r.Trim||v.trim;
+     v.engine=r.DisplacementL?
+      Number(r.DisplacementL).toFixed(1)+'L':v.engine;
+     v.vin=vin;
+     save();
+    }
+   }catch(e){
+    alert('VIN lookup unavailable. Check your internet connection.');
+   }finally{
+    decode.disabled=false;
+    decode.textContent='Decode VIN';
+   }
+  };
+  card.appendChild(decode);
+
+  const recall=document.createElement('button');
+  recall.textContent='Check Safety Recalls';
+  recall.className='secondary';
+  recall.onclick=()=>{
+   window.open('https://www.nhtsa.gov/recalls','_blank','noopener');
+  };
+  card.appendChild(recall);
+ });
+
+ const report=$('vehicleReport');
+
+ data.vehicles.forEach(v=>{
+  const fills=data.fuel.filter(r=>
+   r.vehicle===v.id&&r.unit==='gal'
+  ).sort((a,b)=>Number(a.mileage)-Number(b.mileage));
+
+  let start=null,miles=0,gallons=0,pending=0;
+
+  fills.forEach(f=>{
+   if(start!==null)pending+=Number(f.amount||0);
+   if(f.full){
+    if(start!==null&&Number(f.mileage)>start&&pending>0){
+     miles+=Number(f.mileage)-start;
+     gallons+=pending;
+    }
+    start=Number(f.mileage);
+    pending=0;
+   }
+  });
+
+  item(report,name(v.id)+' Fuel Economy',[
+   gallons>0?
+    'Average MPG: '+(miles/gallons).toFixed(1):
+    'Log at least two full tanks to calculate MPG.',
+   'Recorded fuel costs: '+money(
+    fills.reduce((s,r)=>s+Number(r.cost||0),0)
+   )
+  ]);
+ });
+
+ const version=document.querySelector('footer');
+ if(version)version.textContent='AutoCarePro 4.0 • Development Build';
+};
+
+render();
+</script>
+
 </body>
 </html>
